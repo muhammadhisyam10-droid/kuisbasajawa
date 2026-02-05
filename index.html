@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Duel Anoman - Sinau Basa Jawa</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Titan+One&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-titan { font-family: 'Titan One', cursive; }
+        .text-stroke {
+            -webkit-text-stroke: 2px #431407;
+        }
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            100% { transform: translateX(-10px); }
+        }
+        .jelly:active {
+            transform: scale(0.9);
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .cloud {
+            position: absolute;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-sky-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ASSETS ---
+        const BGM_URL = "https://github.com/erlinagurujawa-pixel/gundulgundulpacul/raw/refs/heads/main/GUNDUL-GUNDUL%20PACUL%20-%20JAVANESE%20GAMELAN%20PELOG%20%20TURANGGA%20(1).mp3";
+        const SFX_WIN = "https://github.com/ilindekguru/Lagulagu/raw/refs/heads/main/brass-fanfare-with-timpani-and-winchimes-reverberated-146260.mp3";
+        const SFX_CLICK = "https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3";
+        const ANOMAN_IMG = "https://i.imgur.com/2sTltdD.png";
+
+        // --- QUESTION BANK ---
+        const questionBank = {
+            "Tegese & Titikan": [
+                { q: "Apa tegese teks deskripsi?", a: "Teks sing nggambarake kahanan kanthi cetha", b: "Teks sing isine crita rakyat", c: "Teks sing ngajak wong tuku barang", d: "Teks sing isine langkah-langkah", correct: "Teks sing nggambarake kahanan kanthi cetha" },
+                { q: "Titikane teks deskripsi yaiku...", a: "Nggambarake samubarang kanthi panca indra", b: "Isine mung opini pribadi", c: "Migunakake basa krama alus wae", d: "Duwe alur crita sing dawa", correct: "Nggambarake samubarang kanthi panca indra" },
+                { q: "Teks deskripsi tujuane supaya pamaca kaya-kaya...", a: "Ndeleng dhewe kahanan sing dicritakake", b: "Ngerti carane nggawe panganan", c: "Melu debat politik", d: "Tuku produk sing ditawakake", correct: "Ndeleng dhewe kahanan sing dicritakake" },
+                { q: "Yen nggambarake kahanan pasar sing rame, nggunakake indra...", a: "Pangrungu lan panyawang", b: "Pangrasa wae", c: "Pangganda", d: "Pangecap", correct: "Pangrungu lan panyawang" },
+                { q: "Objek teks deskripsi bisa awujud...", a: "Barang, panggonan, utawa manungsa", b: "Mung kewan galak", c: "Crita dongeng", d: "Ramalan cuaca", correct: "Barang, panggonan, utawa manungsa" },
+                { q: "Tembung 'Deskripsi' asale saka basa Latin 'describere' sing tegese...", a: "Nulis utawa nggambarake", b: "Maca kanthi titi", c: "Ngrungokake kanthi temenan", d: "Mikir kanthi jero", correct: "Nulis utawa nggambarake" },
+                { q: "Apa ciri utama saka basa deskripsi?", a: "Cetha lan rinci", b: "Singkat lan mbingungake", c: "Nggunakake basa gaul", d: "Mung nggunakake angka", correct: "Cetha lan rinci" },
+                { q: "Deskripsi objektif yaiku deskripsi sing...", a: "Adhedhasar kahanan nyata tanpa opini", b: "Adhedhasar pangrasane panulis", c: "Mung kanggo promosi", d: "Isine apus-apus", correct: "Adhedhasar kahanan nyata tanpa opini" },
+                { q: "Deskripsi subjektif yaiku deskripsi sing...", a: "Kacampur karo pangrasane panulis", b: "Mung nulis fakta ilmiah", c: "Mung nulis rumus matematika", d: "Ora ana panulise", correct: "Kacampur karo pangrasane panulis" },
+                { q: "Sifat teks deskripsi yaiku...", a: "Informatif lan imajinatif", b: "Provokatif", c: "Argumentatif", d: "Fiktif belaka", correct: "Informatif lan imajinatif" },
+                { q: "Apa sing digambarake ing deskripsi panggonan?", a: "Kahanan fisik sawijining lokasi", b: "Silsilah kulawarga", c: "Cara masak", d: "Jadwal sepur", correct: "Kahanan fisik sawijining lokasi" },
+                { q: "Teks deskripsi sing nggambarake manungsa diarani...", a: "Deskripsi wong/tokoh", b: "Deskripsi barang", c: "Deskripsi prastawa", d: "Deskripsi khayalan", correct: "Deskripsi wong/tokoh" },
+                { q: "Supaya dadi deskripsi sing apik, panulis kudu...", a: "Observasi kanthi titi", b: "Turu wae", c: "Mangan sing akeh", d: "Nulis tanpa mikir", correct: "Observasi kanthi titi" },
+                { q: "Panyawang, pangrungu, lan pangganda kalebu...", a: "Panca indra", b: "Panca sila", c: "Panca warna", d: "Panca kaki", correct: "Panca indra" },
+                { q: "Tembung 'rinci' tegese...", a: "Detail utawa njelimet", b: "Sithik banget", c: "Gampang banget", d: "Ora cetha", correct: "Detail utawa njelimet" },
+                { q: "Ing teks deskripsi, objek digambarake kanthi...", a: "Terang trawangan", b: "Samar-samar", c: "Singkat wae", d: "Ora perlu cetha", correct: "Terang trawangan" },
+                { q: "Tuladha objek deskripsi panggonan yaiku...", a: "Candi Borobudur", b: "Cara nggawe layangan", c: "Crita kancil", d: "Resep jamu", correct: "Candi Borobudur" },
+                { q: "Titikane teks deskripsi liyane yaiku...", a: "Njalari pamaca ngrasakake kahanan", b: "Njalari pamaca nesu", c: "Njalari pamaca ngantuk", d: "Njalari pamaca luwe", correct: "Njalari pamaca ngrasakake kahanan" },
+                { q: "Teks deskripsi biasane ditemokake ing...", a: "Buku pariwisata", b: "Buku kamus wae", c: "Buku petunjuk obat", d: "Buku jadwal pelajaran", correct: "Buku pariwisata" },
+                { q: "Apa gunane deskripsi tumrap pamaca?", a: "Menehi gambaran visual", b: "Menehi dhuwit", c: "Menehi janji palsu", d: "Menehi tugas sekolah", correct: "Menehi gambaran visual" }
+            ],
+            "Struktur Teks": [
+                { q: "Struktur teks deskripsi sing pisanan yaiku...", a: "Identifikasi", b: "Deskripsi bagian", c: "Simpulan", d: "Reorientasi", correct: "Identifikasi" },
+                { q: "Apa isine bagean Identifikasi?", a: "Jeneng objek lan katrangan umum", b: "Rincian ciri-ciri fisik", c: "Kesan pribadi panulis", d: "Daftar pustaka", correct: "Jeneng objek lan katrangan umum" },
+                { q: "Bagean sing nggambarake rincian objek diarani...", a: "Deskripsi bagian", b: "Identifikasi", c: "Pambuka", d: "Irah-irahan", correct: "Deskripsi bagian" },
+                { q: "Bagean pungkasan teks deskripsi yaiku...", a: "Simpulan/Kesan", b: "Identifikasi", c: "Orientasi", d: "Komplikasi", correct: "Simpulan/Kesan" },
+                { q: "Ing ngendi biasane manggone Identifikasi?", a: "Awal paragraf", b: "Tengah paragraf", c: "Pungkasan paragraf", d: "Ing daftar isi", correct: "Awal paragraf" },
+                { q: "Nggambarake wujude candi, ukurane, lan bahane kalebu...", a: "Deskripsi bagian", b: "Identifikasi", c: "Simpulan", d: "Pambuka", correct: "Deskripsi bagian" },
+                { q: "Irah-irahan ing teks deskripsi tegese...", a: "Judul", b: "Isi", c: "Penutup", d: "Jeneng panulis", correct: "Judul" },
+                { q: "Struktur teks deskripsi ana pira?", a: "Telu", b: "Loro", c: "Papat", d: "Lima", correct: "Telu" },
+                { q: "Apa isine Simpulan?", a: "Pamanggih utawa kesan panulis", b: "Sejarah objek", c: "Cara nuju lokasi", d: "Rega tiket", correct: "Pamanggih utawa kesan panulis" },
+                { q: "Urutan struktur sing bener yaiku...", a: "Identifikasi - Deskripsi Bagian - Simpulan", b: "Simpulan - Identifikasi - Bagian", c: "Bagian - Simpulan - Identifikasi", d: "Identifikasi - Simpulan - Bagian", correct: "Identifikasi - Deskripsi Bagian - Simpulan" },
+                { q: "Nalika nulis jeneng sekolah lan alamaate, kuwi bagean...", a: "Identifikasi", b: "Deskripsi bagian", c: "Simpulan", d: "Penutup", correct: "Identifikasi" },
+                { q: "Nalika nulis kahanan kelas lan taman sekolah, kuwi bagean...", a: "Deskripsi bagian", b: "Identifikasi", c: "Simpulan", d: "Pambuka", correct: "Deskripsi bagian" },
+                { q: "Bagean endi sing paling dawa ing teks deskripsi?", a: "Deskripsi bagian", b: "Identifikasi", c: "Simpulan", d: "Judul", correct: "Deskripsi bagian" },
+                { q: "Apa gunane Identifikasi?", a: "Menehi watesan objek", b: "Menehi rincian detail", c: "Menehi kritik", d: "Menehi saran", correct: "Menehi watesan objek" },
+                { q: "Simpulan kuwi sifaté...", a: "Bisa ana bisa ora (opsional)", b: "Wajib ana", c: "Kudu dawa banget", d: "Ora oleh ditulis", correct: "Bisa ana bisa ora (opsional)" },
+                { q: "Saben paragraf ing bagean deskripsi bagian kudu...", a: "Fokus ing siji bagean objek", b: "Nyampur kabeh informasi", c: "Isine mung pantun", d: "Migunakake basa Inggris", correct: "Fokus ing siji bagean objek" },
+                { q: "Deskripsi bagian nggunakake tembung-tembung sing...", a: "Spesifik", b: "Umum banget", c: "Ora nyambung", d: "Tembung silihan", correct: "Spesifik" },
+                { q: "Napa struktur teks niku penting?", a: "Supaya critane urut lan cetha", b: "Supaya kertasé kebak", c: "Supaya angel diwaca", d: "Supaya guruné seneng", correct: "Supaya critane urut lan cetha" },
+                { q: "Identifikasi uga diarani...", a: "Klasifikasi utawa definisi", b: "Rincian", c: "Penutup", d: "Lampiran", correct: "Klasifikasi utawa definisi" },
+                { q: "Ciri deskripsi bagian sing apik yaiku...", a: "Nggunakake tembung sifat", b: "Mung nggunakake angka", c: "Ora ana gambarané", d: "Isiné mung takon", correct: "Nggunakake tembung sifat" }
+            ],
+            "Praktek & Tembung": [
+                { q: "Tembung saroja yaiku tembung loro sing...", a: "Tegese meh padha digandheng dadi siji", b: "Tegese kosok balen", c: "Tegese ora nyambung", d: "Ditulis nganggo aksara Jawa wae", correct: "Tegese meh padha digandheng dadi siji" },
+                { q: "Tuladhane tembung saroja yaiku...", a: "Gagah prakosa", b: "Padhang peteng", c: "Omah-omahan", d: "Sapa wae", correct: "Gagah prakosa" },
+                { q: "Tembung 'rukun' saroja-ne yaiku...", a: "Rukun agawe santosa", b: "Rukun tetangga", c: "Rukun mulyo", d: "Rukun sayuk", correct: "Rukun sayuk" },
+                { q: "Panca indra sing digunakake kanggo ngrasakake kasar aluse barang yaiku...", a: "Kulit (Pangrasa)", b: "Mripat", c: "Kuping", d: "Irung", correct: "Kulit (Pangrasa)" },
+                { q: "Tembung 'ayem' biasane digandheng dadi saroja karo...", a: "Tentrem", b: "Sabar", c: "Sregep", d: "Pinter", correct: "Tentrem" },
+                { q: "Gaya basa sing nggambarake barang mati kaya urip diarani...", a: "Personifikasi", b: "Metafora", c: "Hiperbola", d: "Litotes", correct: "Personifikasi" },
+                { q: "Tuladha personifikasi yaiku...", a: "Ombak mlayu-mlayu ing pesisir", b: "Bocah kuwi pinter banget", c: "Srengenge wis pajar", d: "Gunung mbledhos", correct: "Ombak mlayu-mlayu ing pesisir" },
+                { q: "Tembung 'pinter' kosok balene (antonim) yaiku...", a: "Goblok/Bodho", b: "Sregep", c: "Gemi", d: "Loma", correct: "Goblok/Bodho" },
+                { q: "Tembung saroja 'edi' pasangane yaiku...", a: "Peni", b: "Linuwih", c: "Bagaskara", d: "Sore", correct: "Peni" },
+                { q: "Tembung saroja gunane kanggo...", a: "Mbangetake tegese", b: "Nyuda tegese", c: "Ngawe bingung", d: "Menehi pitakonan", correct: "Mbangetake tegese" },
+                { q: "Yen ana swara 'gemricik banyu', kuwi nggunakake indra...", a: "Pangrungu", b: "Panyawang", c: "Pangganda", d: "Pangecap", correct: "Pangrungu" },
+                { q: "Tembung saroja 'solah' pasangane yaiku...", a: "Bawa", b: "Tingkah", c: "Gatrawan", d: "Madyo", correct: "Bawa" },
+                { q: "Basa kramane 'Mripat' yaiku...", a: "Paningal", b: "Talingan", c: "Grana", d: "Tutuk", correct: "Paningal" },
+                { q: "Basa kramane 'Kuping' yaiku...", a: "Talingan", b: "Paningal", c: "Grana", d: "Tutuk", correct: "Talingan" },
+                { q: "Tembung 'abang mbranang' nuduhake indra...", a: "Panyawang", b: "Pangrungu", c: "Pangrasa", d: "Pangganda", correct: "Panyawang" },
+                { q: "Tembung saroja 'jalmo' pasangane yaiku...", a: "Manungso", b: "Kewan", c: "Wit-witan", d: "Linuwih", correct: "Manungso" },
+                { q: "Tembung 'wangi' nggunakake indra...", a: "Pangganda (Irung)", b: "Panyawang", c: "Pangrungu", d: "Pangecap", correct: "Pangganda (Irung)" },
+                { q: "Tembung saroja 'tapa' pasangane yaiku...", a: "Brata", b: "Sakti", c: "Nendra", d: "Kridha", correct: "Brata" },
+                { q: "Tembung 'legi mentes' nggunakake indra...", a: "Pangecap (Lidah)", b: "Pangganda", c: "Pangrungu", d: "Panyawang", correct: "Pangecap (Lidah)" },
+                { q: "Tembung saroja 'andhap' pasangane yaiku...", a: "Asor", b: "Inggil", c: "Luhur", d: "Madya", correct: "Asor" }
+            ]
+        };
+
+        const App = () => {
+            const [gameState, setGameState] = useState('splash'); // splash, title, setup, menu, playing, gameover
+            const [players, setPlayers] = useState({ p1: 'Tim Hijau', p2: 'Tim Merah' });
+            const [selectedTopic, setSelectedTopic] = useState(null);
+            const [ropePos, setRopePos] = useState(50);
+            const [scores, setScores] = useState({ p1: 0, p2: 0 });
+            const [questionIdx, setQuestionIdx] = useState(0);
+            const [currentQuestions, setCurrentQuestions] = useState([]);
+            const [freeze, setFreeze] = useState({ p1: 0, p2: 0 }); // timer freeze
+            const [p1Answers, setP1Answers] = useState([]);
+            const [p2Answers, setP2Answers] = useState([]);
+            const [winner, setWinner] = useState(null);
+
+            const bgmRef = useRef(null);
+            const clickRef = useRef(null);
+            const winRef = useRef(null);
+
+            // Init Audio
+            useEffect(() => {
+                bgmRef.current = new Audio(BGM_URL);
+                bgmRef.current.loop = true;
+                clickRef.current = new Audio(SFX_CLICK);
+                winRef.current = new Audio(SFX_WIN);
+            }, []);
+
+            // Splash Screen Timer
+            useEffect(() => {
+                if (gameState === 'splash') {
+                    const timer = setTimeout(() => {
+                        setGameState('title');
+                        // Try play sfx on user interaction or first move
+                    }, 4000);
+                    return () => clearTimeout(timer);
+                }
+            }, [gameState]);
+
+            // Freeze Timer
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    setFreeze(prev => ({
+                        p1: Math.max(0, prev.p1 - 1),
+                        p2: Math.max(0, prev.p2 - 1)
+                    }));
+                }, 1000);
+                return () => clearInterval(interval);
+            }, []);
+
+            const playSFX = (type) => {
+                if (type === 'click') {
+                    clickRef.current.currentTime = 0;
+                    clickRef.current.play().catch(() => {});
+                } else if (type === 'win') {
+                    winRef.current.play().catch(() => {});
+                }
+            };
+
+            const toggleBGM = (play) => {
+                if (play) bgmRef.current.play().catch(() => {});
+                else bgmRef.current.pause();
+            };
+
+            const startGame = () => {
+                playSFX('click');
+                toggleBGM(true);
+                setGameState('setup');
+            };
+
+            const handleTopicSelect = (topic) => {
+                playSFX('click');
+                const shuffled = [...questionBank[topic]].sort(() => Math.random() - 0.5);
+                setCurrentQuestions(shuffled);
+                setSelectedTopic(topic);
+                setQuestionIdx(0);
+                setRopePos(50);
+                setScores({ p1: 0, p2: 0 });
+                setGameState('playing');
+                prepareAnswers(shuffled[0]);
+            };
+
+            const prepareAnswers = (q) => {
+                const options = [q.a, q.b, q.c, q.d].sort(() => Math.random() - 0.5);
+                setP1Answers(options);
+                setP2Answers([...options].sort(() => Math.random() - 0.5));
+            };
+
+            const handleAnswer = (player, answer) => {
+                if (freeze[player] > 0) return;
+                
+                const q = currentQuestions[questionIdx];
+                const isCorrect = answer === q.correct;
+
+                if (isCorrect) {
+                    playSFX('click');
+                    if (player === 'p1') {
+                        setRopePos(prev => Math.max(0, prev - 5));
+                        setScores(prev => ({ ...prev, p1: prev.p1 + 10 }));
+                    } else {
+                        setRopePos(prev => Math.min(100, prev + 5));
+                        setScores(prev => ({ ...prev, p2: prev.p2 + 10 }));
+                    }
+                    
+                    // Move to next question
+                    const nextIdx = questionIdx + 1;
+                    if (nextIdx < currentQuestions.length) {
+                        setQuestionIdx(nextIdx);
+                        prepareAnswers(currentQuestions[nextIdx]);
+                    } else {
+                        endGame();
+                    }
+                } else {
+                    setFreeze(prev => ({ ...prev, [player]: 5 }));
+                }
+            };
+
+            useEffect(() => {
+                if (ropePos <= 15) endGame('Tim Hijau');
+                if (ropePos >= 85) endGame('Tim Merah');
+            }, [ropePos]);
+
+            const endGame = (instantWinner) => {
+                let win = instantWinner;
+                if (!win) {
+                    if (scores.p1 > scores.p2) win = players.p1;
+                    else if (scores.p2 > scores.p1) win = players.p2;
+                    else win = "Seri";
+                }
+                setWinner(win);
+                setGameState('gameover');
+                playSFX('win');
+            };
+
+            const toggleFullscreen = () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+            };
+
+            // --- RENDERERS ---
+
+            if (gameState === 'splash') {
+                return (
+                    <div className="h-screen w-screen flex flex-col items-center justify-center bg-white text-center p-4">
+                        <h2 className="text-2xl font-bold animate-bounce text-blue-600 mb-2">Erlina Guru Jawa</h2>
+                        <h1 className="text-4xl font-titan text-orange-500 uppercase">PRESENTS</h1>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="h-screen w-screen bg-sky-200 relative overflow-hidden flex flex-col">
+                    {/* Clouds Background */}
+                    <div className="cloud top-10 left-10 animate-float">☁️</div>
+                    <div className="cloud top-20 right-20 animate-float" style={{animationDelay: '1s'}}>☁️</div>
+                    <div className="cloud top-40 left-1/2 animate-float" style={{animationDelay: '2s'}}>☁️</div>
+
+                    {/* Fullscreen Button */}
+                    <button onClick={toggleFullscreen} className="absolute top-4 right-4 z-50 bg-white/50 p-2 rounded-full text-2xl">
+                        ⛶
+                    </button>
+
+                    {gameState === 'title' && (
+                        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                            <h1 className="text-7xl md:text-9xl font-titan text-stroke text-yellow-400 drop-shadow-lg mb-8">
+                                DUEL ANOMAN
+                            </h1>
+                            <button 
+                                onClick={startGame}
+                                className="jelly bg-yellow-400 hover:bg-yellow-300 border-b-8 border-yellow-600 px-12 py-4 rounded-3xl text-4xl font-titan text-white drop-shadow-md mb-6"
+                            >
+                                MLEBET
+                            </button>
+                            <p className="text-2xl font-bold text-sky-800">Sinau Basa Jawa Kanthi Bungah</p>
+                            <img src={ANOMAN_IMG} alt="Anoman" className="w-48 mt-10 animate-float" />
+                        </div>
+                    )}
+
+                    {gameState === 'setup' && (
+                        <div className="flex-1 flex flex-col items-center justify-center p-6">
+                            <h2 className="text-4xl font-titan text-sky-800 mb-8">ASMANE PEMAIN</h2>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-2xl">
+                                <div className="bg-green-100 p-6 rounded-3xl border-4 border-green-500 shadow-xl">
+                                    <label className="block text-green-700 font-bold mb-2">Tim Hijau (Kiwa)</label>
+                                    <input 
+                                        type="text" 
+                                        className="w-full p-4 rounded-xl border-2 border-green-300 outline-none text-xl"
+                                        value={players.p1}
+                                        onChange={(e) => setPlayers({...players, p1: e.target.value})}
+                                    />
+                                </div>
+                                <div className="bg-red-100 p-6 rounded-3xl border-4 border-red-500 shadow-xl">
+                                    <label className="block text-red-700 font-bold mb-2">Tim Merah (Tengen)</label>
+                                    <input 
+                                        type="text" 
+                                        className="w-full p-4 rounded-xl border-2 border-red-300 outline-none text-xl"
+                                        value={players.p2}
+                                        onChange={(e) => setPlayers({...players, p2: e.target.value})}
+                                    />
+                                </div>
+                            </div>
+                            <button 
+                                onClick={() => setGameState('menu')}
+                                className="jelly mt-12 bg-blue-500 hover:bg-blue-400 text-white font-titan text-2xl px-12 py-4 rounded-full shadow-lg"
+                            >
+                                LANJUT
+                            </button>
+                        </div>
+                    )}
+
+                    {gameState === 'menu' && (
+                        <div className="flex-1 flex flex-col p-6">
+                            <div className="flex justify-between items-center mb-10">
+                                <button onClick={() => setGameState('title')} className="bg-white/80 p-3 rounded-xl font-bold">🏠 Home</button>
+                                <h2 className="text-4xl font-titan text-sky-800">PILIH TOPIK</h2>
+                                <div className="w-10"></div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-5xl mx-auto w-full">
+                                {Object.keys(questionBank).map((topic, i) => (
+                                    <div 
+                                        key={i}
+                                        onClick={() => handleTopicSelect(topic)}
+                                        className="jelly cursor-pointer bg-white p-8 rounded-3xl border-b-8 border-gray-300 hover:border-blue-500 hover:bg-blue-50 transition-all flex flex-col items-center justify-center text-center shadow-xl"
+                                    >
+                                        <span className="text-6xl mb-4">{i===0?'📖':i===1?'🧩':'💬'}</span>
+                                        <h3 className="text-2xl font-bold text-sky-900">{topic}</h3>
+                                        <p className="text-sm text-gray-500 mt-2">20 Pitakonan</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {gameState === 'playing' && (
+                        <div className="flex-1 flex flex-col h-full">
+                            {/* Area Soal (22%) */}
+                            <div className="h-[22%] bg-white/90 border-b-4 border-sky-300 flex overflow-hidden">
+                                <div className="flex-1 p-3 border-r-2 border-green-200 overflow-y-auto scrollbar-hide">
+                                    <div className="text-green-600 font-bold text-sm uppercase">{players.p1}</div>
+                                    <div className="text-lg font-medium leading-tight">{currentQuestions[questionIdx]?.q}</div>
+                                </div>
+                                <div className="flex-1 p-3 border-l-2 border-red-200 overflow-y-auto scrollbar-hide">
+                                    <div className="text-red-600 font-bold text-sm text-right uppercase">{players.p2}</div>
+                                    <div className="text-lg font-medium text-right leading-tight">{currentQuestions[questionIdx]?.q}</div>
+                                </div>
+                            </div>
+
+                            {/* Arena Tarik Tambang (38%) */}
+                            <div className="h-[38%] relative bg-gradient-to-b from-sky-200 to-green-100 flex items-center justify-center overflow-hidden">
+                                <div className="absolute bottom-0 w-full h-1/4 bg-green-500/30"></div>
+                                {/* The Rope */}
+                                <div className="absolute w-[120%] h-4 bg-orange-900 rounded-full shadow-lg z-10" style={{left: `${50 - ropePos}%`}}></div>
+                                
+                                {/* Anoman Kiri */}
+                                <div className="absolute z-20 transition-all duration-300" style={{left: `${ropePos - 25}%`}}>
+                                    <img src={ANOMAN_IMG} className="w-32 md:w-48 drop-shadow-2xl" alt="Anoman P1" />
+                                    <div className="absolute -top-10 left-0 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow">
+                                        Skor: {scores.p1}
+                                    </div>
+                                </div>
+
+                                {/* Anoman Kanan */}
+                                <div className="absolute z-20 transition-all duration-300" style={{left: `${ropePos + 5}%`}}>
+                                    <img src={ANOMAN_IMG} className="w-32 md:w-48 scale-x-[-1] drop-shadow-2xl" alt="Anoman P2" />
+                                    <div className="absolute -top-10 right-0 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow text-right">
+                                        Skor: {scores.p2}
+                                    </div>
+                                </div>
+
+                                {/* Marker Tengah */}
+                                <div className="absolute bottom-0 left-1/2 w-1 h-full bg-white/50 border-x border-sky-400 pointer-events-none"></div>
+                            </div>
+
+                            {/* Tombol Jawaban (40%) */}
+                            <div className="h-[40%] flex bg-white/50">
+                                {/* Panel Hijau */}
+                                <div className="flex-1 p-2 grid grid-cols-2 gap-2 relative">
+                                    {p1Answers.map((ans, i) => (
+                                        <button 
+                                            key={i} 
+                                            onClick={() => handleAnswer('p1', ans)}
+                                            className="bg-green-500 hover:bg-green-400 text-white rounded-2xl p-2 text-sm md:text-lg font-bold shadow-md active:translate-y-1 transition-all"
+                                        >
+                                            {ans}
+                                        </button>
+                                    ))}
+                                    {freeze.p1 > 0 && (
+                                        <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm z-30 flex flex-col items-center justify-center rounded-r-3xl">
+                                            <span className="text-6xl mb-2">❌</span>
+                                            <span className="text-white font-titan text-2xl">SALAH! ({freeze.p1}s)</span>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="w-2 bg-sky-300 h-full shadow-inner"></div>
+
+                                {/* Panel Merah */}
+                                <div className="flex-1 p-2 grid grid-cols-2 gap-2 relative">
+                                    {p2Answers.map((ans, i) => (
+                                        <button 
+                                            key={i} 
+                                            onClick={() => handleAnswer('p2', ans)}
+                                            className="bg-red-500 hover:bg-red-400 text-white rounded-2xl p-2 text-sm md:text-lg font-bold shadow-md active:translate-y-1 transition-all"
+                                        >
+                                            {ans}
+                                        </button>
+                                    ))}
+                                    {freeze.p2 > 0 && (
+                                        <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm z-30 flex flex-col items-center justify-center rounded-l-3xl">
+                                            <span className="text-6xl mb-2">❌</span>
+                                            <span className="text-white font-titan text-2xl">SALAH! ({freeze.p2}s)</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {gameState === 'gameover' && (
+                        <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-6 backdrop-blur-md">
+                            <div className="bg-white rounded-[40px] p-10 max-w-lg w-full text-center border-8 border-yellow-400 shadow-2xl relative">
+                                <div className="absolute -top-16 left-1/2 -translate-x-1/2 text-8xl">🏆</div>
+                                <h2 className="text-5xl font-titan text-sky-900 mb-2 mt-4">Pemenang!</h2>
+                                <div className="text-4xl font-bold text-orange-500 mb-8 uppercase tracking-widest">{winner}</div>
+                                
+                                <div className="grid grid-cols-2 gap-4 mb-10">
+                                    <div className="bg-green-50 p-4 rounded-2xl">
+                                        <div className="text-green-600 font-bold">{players.p1}</div>
+                                        <div className="text-3xl font-titan">{scores.p1}</div>
+                                    </div>
+                                    <div className="bg-red-50 p-4 rounded-2xl">
+                                        <div className="text-red-600 font-bold">{players.p2}</div>
+                                        <div className="text-3xl font-titan">{scores.p2}</div>
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-col gap-4">
+                                    <button 
+                                        onClick={() => setGameState('menu')}
+                                        className="jelly bg-blue-500 text-white font-titan text-2xl py-4 rounded-full shadow-lg"
+                                    >
+                                        MAIN MANEH
+                                    </button>
+                                    <button 
+                                        onClick={() => setGameState('title')}
+                                        className="text-gray-500 font-bold"
+                                    >
+                                        Mbalik Menu Utama
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
